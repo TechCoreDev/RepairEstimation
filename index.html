@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pamko • Estimation Réparation</title>
+  <meta name="description" content="Estimez le prix de votre réparation en quelques secondes : choisissez la marque, le modèle et les problèmes rencontrés, obtenez un prix indicatif." />
+  <style>
+    :root{
+      --bg1:#0b0b10; --bg2:#10131a; --bg3:#151a23; --muted:#aeb4c2; --text:#f7f8fa;
+      --ring:rgba(255,255,255,.18); --radius:16px; --radius-lg:20px; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;
+      color:var(--text); background:linear-gradient(135deg,var(--bg1),var(--bg2) 40%,var(--bg3)); }
+    a{color:inherit;text-decoration:none}
+
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-badge{height:44px;width:44px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;box-shadow:var(--shadow)}
+    .brand h1{margin:0;font-size:22px}
+    .sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+    .btn{appearance:none;border:0;background:#fff;color:#0b0b10;padding:10px 14px;border-radius:12px;font-weight:600;box-shadow:var(--shadow);cursor:pointer}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .btn-outline{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.15)}
+
+    .progress{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .progress div{height:8px;border-radius:999px;background:rgba(255,255,255,.18)}
+    .progress .active{background:#fff}
+
+    .card{margin-top:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow);backdrop-filter: blur(6px)}
+    h2{margin:0;font-size:20px}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+    .grid{display:grid;gap:12px}
+    @media(min-width:900px){
+      .grid-3{grid-template-columns:1fr 2fr}
+      .grid-4{grid-template-columns:repeat(4,1fr)}
+      .grid-estimation{grid-template-columns:2fr 1fr}
+    }
+
+    label{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+    select,input[type="text"]{width:100%;margin-top:8px;background:rgba(15,17,23,.6);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;outline:none}
+    select:focus,input[type="text"]:focus{box-shadow:0 0 0 3px var(--ring)}
+
+    .model-list{margin-top:10px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-height:190px;overflow:auto}
+    @media(min-width:900px){.model-list{grid-template-columns:repeat(3,1fr)}}
+    .chip{border:1px solid rgba(255,255,255,.12);background:rgba(12,14,20,.55);padding:12px 12px;border-radius:12px;text-align:left;cursor:pointer;color:#fff}
+    .chip.active{background:#fff;color:#0b0b10;border-color:#fff}
+    .muted{color:var(--muted);font-size:14px}
+
+    .issue{position:relative;border:1px solid rgba(255,255,255,.12);background:rgba(12,14,20,.55);padding:16px;border-radius:16px;text-align:left;cursor:pointer;color:#fff}
+    .issue.active{background:#fff;color:#0b0b10;border-color:#fff}
+    .issue svg{display:block;height:22px;width:22px;margin-bottom:8px}
+    .issue small{opacity:.75}
+    .tick{position:absolute;top:8px;right:10px;display:none}
+    .issue.active .tick{display:inline}
+
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .resume-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+    .resume-item{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);padding:10px 12px;border-radius:12px}
+    .total{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+    .note{margin-top:10px;font-size:12px;color:var(--muted)}
+
+    /* --- CTA Prochaine étape --- */
+    .side-card{
+      background: linear-gradient(180deg,#ffffff 0%, #f6f8fc 100%);
+      color:#0b0b10; border-radius:16px; padding:20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    }
+    .side-card h3{ margin:0 0 12px 0; font-size:20px }
+
+    .cta{
+      width:100%;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      border:1px solid rgba(0,0,0,.06);
+      background:#fff; border-radius:14px; padding:14px 16px;
+      font-weight:700; transition: transform .06s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      cursor:pointer;
+    }
+    .cta:focus{ outline:none; box-shadow:0 0 0 3px #2f6fff33, 0 2px 8px rgba(0,0,0,.12) }
+    .cta:hover{ transform: translateY(-1px) }
+    .cta:active{ transform: translateY(0) }
+
+    .cta-primary{
+      background: linear-gradient(180deg,#2f6fff,#1f57f7);
+      color:#fff; border-color: transparent;
+      box-shadow: 0 6px 18px rgba(47,111,255,.35);
+    }
+    .cta-primary:hover{ filter: brightness(1.02) }
+    .cta-primary:active{ filter: brightness(.98) }
+
+    .cta-ghost{ background:#f4f6fb; color:#0b0b10; }
+    .cta-ghost:hover{ background:#eef1f9 }
+    .cta-ghost:active{ background:#e8ecf7 }
+
+    /* Bouton WhatsApp */
+    .cta-whatsapp{
+      background: linear-gradient(180deg,#25D366,#1EBE59);
+      color:#fff; border:0;
+      box-shadow: 0 6px 18px rgba(37,211,102,.3);
+    }
+    .cta-whatsapp:hover{ filter: brightness(1.02) }
+    .cta-whatsapp:active{ filter: brightness(.98) }
+
+    /* Aperçu modèle */
+    .preview{margin-top:12px; display:grid; grid-template-columns: 96px 1fr; gap:12px; align-items:center}
+    .preview .imgwrap{width:96px;height:96px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06);display:grid;place-items:center;border:1px solid rgba(255,255,255,.12)}
+    .preview img{width:100%;height:100%;object-fit:cover}
+    .preview h3{margin:0;font-size:16px}
+    .preview .small{color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.79 13.06a8 8 0 0 1-10.85 8.94 8 8 0 0 1-4.21-12.89l3.06 3.06a2 2 0 0 0 2.83 0l1.41-1.41a2 2 0 0 0 0-2.83L10.55 3.8A8 8 0 0 1 21.79 13.06z"/></svg>
+        </div>
+        <div>
+          <h1>Estimez votre réparation</h1>
+          <p class="sub">Sélectionnez l’appareil, choisissez le problème, obtenez un prix indicatif.</p>
+        </div>
+      </div>
+      <a class="btn btn-outline" href="#">Voir nos boutiques</a>
+    </header>
+
+    <div class="progress" aria-label="Progression">
+      <div id="p1" class="active"></div>
+      <div id="p2"></div>
+      <div id="p3"></div>
+    </div>
+
+    <main class="card" id="card">
+      <!-- Étape 1 -->
+      <section id="step1">
+        <h2>Quel appareil souhaitez-vous faire réparer ?</h2>
+        <p class="lead">Sélectionnez la <strong>marque</strong> puis votre <strong>modèle</strong>.</p>
+
+        <div class="grid grid-3" style="margin-top:14px">
+          <div>
+            <label for="brand">Marque</label>
+            <select id="brand">
+              <option value="" selected hidden>Choisir une marque</option>
+            </select>
+          </div>
+          <div>
+            <label for="model-search">Modèle</label>
+            <input type="text" id="model-search" placeholder="ex. iPhone 16 Pro Max, iPhone XR" />
+            <div class="model-list" id="model-list"></div>
+            <div id="model-hint" class="muted"></div>
+            <div id="model-preview" class="preview" style="display:none">
+              <div class="imgwrap"><img id="model-img" alt="aperçu iPhone"/></div>
+              <div>
+                <h3 id="model-title">iPhone</h3>
+                <div class="small" id="model-sub">Aperçu du modèle sélectionné</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:16px">
+          <span id="brand-model" class="muted"></span>
+          <button id="btn1" class="btn" disabled>Continuer →</button>
+        </div>
+      </section>
+
+      <!-- Étape 2 -->
+      <section id="step2" style="display:none">
+        <h2>Quel est le problème ?</h2>
+        <p class="lead">Vous pouvez sélectionner <strong>plusieurs</strong> éléments.</p>
+        <div class="grid grid-4" id="issues" style="margin-top:12px"></div>
+
+        <!-- Sous-options quand Écran est sélectionné sur iPhone X et + -->
+        <div id="screenTiers" class="screen-tier" style="display:none">
+          <h3>Choisissez une gamme d’écran</h3>
+          <div class="tier-row">
+            <label class="tier"><input type="radio" name="tier" value="compatible"><span>Compatible (LCD)</span></label>
+            <label class="tier"><input type="radio" name="tier" value="premium" checked><span>Premium (OLED) — recommandé</span></label>
+            <label class="tier"><input type="radio" name="tier" value="original"><span>Original Apple</span></label>
+          </div>
+          <div class="muted" id="tierPriceLine" style="margin-top:8px"></div>
+        </div>
+
+        <div class="row" style="margin-top:16px">
+          <button class="btn btn-outline" id="back2">← Retour</button>
+          <button id="btn2" class="btn" disabled>Voir l’estimation →</button>
+        </div>
+      </section>
+
+      <!-- Étape 3 -->
+      <section id="step3" style="display:none">
+        <h2>Votre estimation</h2>
+        <p class="lead" id="estimate-sub">Prix indicatif</p>
+        <div class="grid grid-estimation" style="margin-top:12px">
+          <div class="card" style="margin:0; background:rgba(255,255,255,.03)">
+            <div class="row">
+              <div class="muted">Problèmes sélectionnés</div>
+              <button class="btn btn-outline" id="editIssues">Modifier</button>
+            </div>
+            <ul class="resume-list" id="resume"></ul>
+            <div class="total row">
+              <div class="muted">Total indicatif</div>
+              <div id="total" style="font-size:28px; font-weight:700">0€</div>
+            </div>
+            <p class="note">Estimation TTC à titre indicatif. Prix susceptibles de varier selon diagnostic final, disponibilité des pièces et état général de l’appareil.</p>
+          </div>
+
+          <!-- Bloc Prochaine étape -->
+          <aside class="side-card">
+            <h3>Prochaine étape</h3>
+
+            <button class="cta cta-primary" id="cta-book">
+              <span aria-hidden="true">📅</span> Prendre RDV
+            </button>
+
+            <div style="height:10px"></div>
+
+            <button class="cta cta-ghost" id="cta-quote">
+              <span aria-hidden="true">🧾</span> Télécharger le devis (PDF)
+            </button>
+
+            <div style="height:10px"></div>
+
+            <button class="cta cta-whatsapp" id="cta-whatsapp">
+              <span aria-hidden="true">💬</span> Envoyer sur WhatsApp
+            </button>
+
+            <div class="side-note"><strong>Astuce :</strong> la plupart des réparations sont faites <em>sous 1h</em> en boutique.</div>
+          </aside>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn btn-outline" id="back3">← Retour</button>
+          <button class="btn btn-outline" id="restart">Recommencer</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <section class="footer">
+      <div class="foot-card">
+        <h4>Garantie Pamko</h4>
+        <p class="sub">Toutes nos réparations sont garanties <strong>3 à 12 mois</strong> selon intervention. Pièces premium testées.</p>
+      </div>
+      <div class="foot-card">
+        <h4>Sauvegarde des données</h4>
+        <p class="sub">Nous opérons sans réinitialiser l’appareil quand c’est possible. Pensez à faire une sauvegarde préalable.</p>
+      </div>
+      <div class="foot-card">
+        <h4>Questions ?</h4>
+        <p class="sub">Contactez-nous : <a class="underline" href="tel:+33750053508">07 50 05 35 08</a> • <a class="underline" href="mailto:contact@pamkocell.fr">contact@pamkocell.fr</a></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- jsPDF pour le devis PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    // ================== Données ==================
+    const CATALOG = {
+      Apple: [
+        { id:'iphone-5', name:'iPhone 5' }, { id:'iphone-5c', name:'iPhone 5c' }, { id:'iphone-5s', name:'iPhone 5s' },
+        { id:'iphone-6', name:'iPhone 6' }, { id:'iphone-6-plus', name:'iPhone 6 Plus' },
+        { id:'iphone-6s', name:'iPhone 6s' }, { id:'iphone-6s-plus', name:'iPhone 6s Plus' },
+        { id:'iphone-7', name:'iPhone 7' }, { id:'iphone-7-plus', name:'iPhone 7 Plus' },
+        { id:'iphone-8', name:'iPhone 8' }, { id:'iphone-8-plus', name:'iPhone 8 Plus' },
+        { id:'iphone-x', name:'iPhone X' }, { id:'iphone-xr', name:'iPhone XR' }, { id:'iphone-xs', name:'iPhone XS' }, { id:'iphone-xs-max', name:'iPhone XS Max' },
+        { id:'iphone-11', name:'iPhone 11' }, { id:'iphone-11-pro', name:'iPhone 11 Pro' }, { id:'iphone-11-pro-max', name:'iPhone 11 Pro Max' },
+        { id:'iphone-12-mini', name:'iPhone 12 mini' }, { id:'iphone-12', name:'iPhone 12' }, { id:'iphone-12-pro', name:'iPhone 12 Pro' }, { id:'iphone-12-pro-max', name:'iPhone 12 Pro Max' },
+        { id:'iphone-13-mini', name:'iPhone 13 mini' }, { id:'iphone-13', name:'iPhone 13' }, { id:'iphone-13-pro', name:'iPhone 13 Pro' }, { id:'iphone-13-pro-max', name:'iPhone 13 Pro Max' },
+        { id:'iphone-14', name:'iPhone 14' }, { id:'iphone-14-plus', name:'iPhone 14 Plus' }, { id:'iphone-14-pro', name:'iPhone 14 Pro' }, { id:'iphone-14-pro-max', name:'iPhone 14 Pro Max' },
+        { id:'iphone-15', name:'iPhone 15' }, { id:'iphone-15-plus', name:'iPhone 15 Plus' }, { id:'iphone-15-pro', name:'iPhone 15 Pro' }, { id:'iphone-15-pro-max', name:'iPhone 15 Pro Max' },
+        { id:'iphone-16', name:'iPhone 16' }, { id:'iphone-16-plus', name:'iPhone 16 Plus' }, { id:'iphone-16-pro', name:'iPhone 16 Pro' }, { id:'iphone-16-pro-max', name:'iPhone 16 Pro Max' }
+      ],
+      Samsung: [{ id:'galaxy-s24', name:'Galaxy S24' }, { id:'galaxy-s23', name:'Galaxy S23' }],
+      Xiaomi: [{ id:'xiaomi-14', name:'Xiaomi 14' }]
+    };
+
+    const IMAGES = {
+      'iphone-5':'/assets/iphone/iphone-5.jpg','iphone-5c':'/assets/iphone/iphone-5c.jpg','iphone-5s':'/assets/iphone/iphone-5s.jpg',
+      'iphone-6':'/assets/iphone/iphone-6.jpg','iphone-6-plus':'/assets/iphone/iphone-6-plus.jpg','iphone-6s':'/assets/iphone/iphone-6s.jpg','iphone-6s-plus':'/assets/iphone/iphone-6s-plus.jpg',
+      'iphone-7':'/assets/iphone/iphone-7.jpg','iphone-7-plus':'/assets/iphone/iphone-7-plus.jpg','iphone-8':'/assets/iphone/iphone-8.jpg','iphone-8-plus':'/assets/iphone/iphone-8-plus.jpg',
+      'iphone-x':'/assets/iphone/iphone-x.jpg','iphone-xr':'/assets/iphone/iphone-xr.jpg','iphone-xs':'/assets/iphone/iphone-xs.jpg','iphone-xs-max':'/assets/iphone/iphone-xs-max.jpg',
+      'iphone-11':'/assets/iphone/iphone-11.jpg','iphone-11-pro':'/assets/iphone/iphone-11-pro.jpg','iphone-11-pro-max':'/assets/iphone/iphone-11-pro-max.jpg',
+      'iphone-12-mini':'/assets/iphone/iphone-12-mini.jpg','iphone-12':'/assets/iphone/iphone-12.jpg','iphone-12-pro':'/assets/iphone/iphone-12-pro.jpg','iphone-12-pro-max':'/assets/iphone/iphone-12-pro-max.jpg',
+      'iphone-13-mini':'/assets/iphone/iphone-13-mini.jpg','iphone-13':'/assets/iphone/iphone-13.jpg','iphone-13-pro':'/assets/iphone/iphone-13-pro.jpg','iphone-13-pro-max':'/assets/iphone/iphone-13-pro-max.jpg',
+      'iphone-14':'/assets/iphone/iphone-14.jpg','iphone-14-plus':'/assets/iphone/iphone-14-plus.jpg','iphone-14-pro':'/assets/iphone/iphone-14-pro.jpg','iphone-14-pro-max':'/assets/iphone/iphone-14-pro-max.jpg',
+      'iphone-15':'/assets/iphone/iphone-15.jpg','iphone-15-plus':'/assets/iphone/iphone-15-plus.jpg','iphone-15-pro':'/assets/iphone/iphone-15-pro.jpg','iphone-15-pro-max':'/assets/iphone/iphone-15-pro-max.jpg',
+      'iphone-16':'/assets/iphone/iphone-16.jpg','iphone-16-plus':'/assets/iphone/iphone-16-plus.jpg','iphone-16-pro':'/assets/iphone/iphone-16-pro.jpg','iphone-16-pro-max':'/assets/iphone/iphone-16-pro-max.jpg'
+    };
+
+    const PRICE_TABLE = {
+      screen:{Apple:199,Samsung:189,Xiaomi:149}, battery:{Apple:79,Samsung:69,Xiaomi:59},
+      camera:{Apple:109,Samsung:99,Xiaomi:89}, speaker:{Apple:69,Samsung:59,Xiaomi:49},
+      mic:{Apple:69,Samsung:59,Xiaomi:49}, charge:{Apple:79,Samsung:69,Xiaomi:59},
+      back:{Apple:159,Samsung:149,Xiaomi:129}, diag:{Apple:29,Samsung:29,Xiaomi:29}
+    };
+
+    const IPHONE_SERIES_TIERS = {
+      'X':{compatible:99,premium:149,original:249}, 'XR':{compatible:109,premium:159,original:259},
+      'XS':{compatible:109,premium:159,original:259}, '11':{compatible:119,premium:169,original:279},
+      '12':{compatible:139,premium:189,original:299}, '13':{compatible:149,premium:199,original:319},
+      '14':{compatible:169,premium:219,original:339}, '15':{compatible:179,premium:229,original:359},
+      '16':{compatible:189,premium:239,original:379}
+    };
+
+    const ISSUES = [
+      { id:'screen', label:'Écran cassé', icon:'<path d="M3 7h18M3 17h18M7 3v18M17 3v18"/>' },
+      { id:'battery', label:'Batterie', icon:'<rect x="2" y="7" width="18" height="10" rx="2"/>' },
+      { id:'camera', label:'Caméra', icon:'<circle cx="12" cy="14" r="3"/>' },
+      { id:'speaker', label:'Haut-parleur', icon:'<path d="M11 5l-6 4H2v6h3l6 4z"/>' },
+      { id:'mic', label:'Micro', icon:'<rect x="9" y="2" width="6" height="11" rx="3"/>' },
+      { id:'charge', label:'Connecteur', icon:'<path d="M13 2L3 14h7l-1 8 10-12h-7z"/>' },
+      { id:'back', label:'Vitre Arrière', icon:'<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="6" r="1"/>' },
+      { id:'diag', label:'Diagnostic', icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 12h2l2 3 2-6 2 3h2"/>' }
+    ];
+
+    // Société
+    const COMPANY = {
+      name: "Pamko",
+      phone: "+33 7 50 05 35 08",
+      email: "contact@pamkocell.fr",
+      website: "https://pamko.fr",
+      address: "Centre Commercial - Paris / IDF",
+      siret: "SIRET 952 740 389 00012",
+      tva: "TVA FR70 952740389"
+    };
+
+    const LOGO_URL = "https://i.postimg.cc/Jnr0794g/PAMKO-LOGO-2026.png";
+    const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1429389645874987069/bGM4TW6SPAnUX7sZwoqqRMoVwIr3rO-K8WRhKvujfN-UJB_jht2APaEgJ4q5iRDEyHGW";
+    const WHATSAPP_NUMBER = "33750053508"; // intl sans "+"
+
+    let state = { brand:'', model:'', issues:[], screenTier:'premium' };
+    const $ = (s)=>document.querySelector(s);
+
+    // ================== UI ==================
+    function show(step){
+      ['#step1','#step2','#step3'].forEach((id,i)=>$(id).style.display=i+1===step?'':'none');
+      ['#p1','#p2','#p3'].forEach((id,i)=>$(id).classList.toggle('active',i+1<=step));
+    }
+
+    function renderBrands(){
+      const sel = $('#brand');
+      sel.innerHTML = '<option value="" selected hidden>Choisir une marque</option>' +
+        Object.keys(CATALOG).map(b=>`<option value="${b}">${b}</option>`).join('');
+      sel.value = state.brand || '';
+    }
+
+    function renderModels(searchTerm=null){
+      const list=$('#model-list'), hint=$('#model-hint'); list.innerHTML='';
+      if(!state.brand){ hint.textContent='Choisissez d’abord une marque.'; return; }
+      const all = CATALOG[state.brand]||[];
+      const s = (searchTerm!==null ? searchTerm : ($('#model-search')?.value||'')).trim().toLowerCase();
+      const models = s ? all.filter(m=>m.name.toLowerCase().includes(s)) : all;
+      if(!models.length){ hint.textContent=`Aucun modèle trouvé pour « ${($('#model-search')?.value||'').trim()} ».`; return; }
+      hint.textContent='';
+      const frag=document.createDocumentFragment();
+      models.forEach(m=>{
+        const btn=document.createElement('button');
+        btn.className='chip'+(state.model===m.name?' active':'');
+        btn.type='button'; btn.textContent=m.name;
+        btn.onclick=()=>{ state.model=m.name; $('#brand-model').textContent=state.brand+' • '+m.name; $('#btn1').disabled=false; renderPreview(m.id,m.name); renderModels(s); };
+        frag.appendChild(btn);
+      });
+      list.appendChild(frag);
+    }
+
+    function renderPreview(id,label){
+      const url=IMAGES[id]; const box=$('#model-preview'), img=$('#model-img');
+      $('#model-title').textContent=label||'iPhone';
+      $('#model-sub').textContent=url?'Aperçu du modèle sélectionné':'Aucune image définie (ajoutez votre URL dans IMAGES)';
+      if(url){ img.src=url; img.alt=label; } else { img.removeAttribute('src'); }
+      box.style.display='grid';
+    }
+
+    function iphoneSeries(model){
+      if(!model) return null;
+      const m=model.match(/iPhone\s*(X|XR|XS|1[1-6]|10|12|13|14|15|16)(?:\s|$)/i);
+      if(!m) return null; const s=m[1].toUpperCase(); return s==='10'?'X':s;
+    }
+    function isIphoneXPlus(){ const s=iphoneSeries(state.model); return state.brand==='Apple' && s && ['X','XR','XS','11','12','13','14','15','16'].includes(s); }
+    function getAppleScreenPrice(model,tier){ const ser=iphoneSeries(model); if(!ser) return null; const t=IPHONE_SERIES_TIERS[ser]; return t?t[tier]:null; }
+
+    function renderIssues(){
+      const wrap=$('#issues'); wrap.innerHTML='';
+      ISSUES.forEach(it=>{
+        const active=state.issues.includes(it.id);
+        let startPrice=(PRICE_TABLE[it.id]||{})[state.brand]||0;
+        if(it.id==='screen' && state.brand==='Apple' && isIphoneXPlus()){ const p=getAppleScreenPrice(state.model,'compatible'); if(p) startPrice=p; }
+        const el=document.createElement('button');
+        el.className='issue'+(active?' active':''); el.type='button';
+        el.innerHTML=`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'>${it.icon}</svg>
+                      <div style='font-weight:600'>${it.label}</div>
+                      <small>dès ${startPrice}€</small>
+                      <span class='tick'>✔</span>`;
+        el.onclick=()=>{ const i=state.issues.indexOf(it.id); if(i>-1) state.issues.splice(i,1); else state.issues.push(it.id);
+                         renderIssues(); $('#btn2').disabled=state.issues.length===0; toggleScreenTiers(); };
+        wrap.appendChild(el);
+      });
+    }
+
+    function toggleScreenTiers(){
+      const visible=state.issues.includes('screen') && isIphoneXPlus();
+      $('#screenTiers').style.display = visible ? '' : 'none';
+      if(visible){
+        document.querySelectorAll('input[name="tier"]').forEach(r=>{ r.onchange=(e)=>{ state.screenTier=e.target.value; updateTierPriceLine(); }; });
+        updateTierPriceLine();
+      }
+    }
+    function updateTierPriceLine(){
+      const price=getAppleScreenPrice(state.model,state.screenTier);
+      $('#tierPriceLine').textContent = price ? `Prix ${state.screenTier==='compatible'?'Compatible (LCD)':state.screenTier==='premium'?'Premium (OLED)':'Original Apple'} : ${price}€` : '';
+    }
+
+    function getIssueLine(issueId){
+      let price=(PRICE_TABLE[issueId]||{})[state.brand]||0;
+      let label=ISSUES.find(x=>x.id===issueId)?.label||issueId;
+      if(issueId==='screen' && isIphoneXPlus()){
+        const p=getAppleScreenPrice(state.model,state.screenTier);
+        if(p){ price=p; const tierLabel=state.screenTier==='compatible'?'Compatible (LCD)':state.screenTier==='premium'?'Premium (OLED)':'Original Apple'; label+=` — ${tierLabel}`; }
+      }
+      return {label, price};
+    }
+    function buildEstimateLines(){ const lines=[]; let total=0; state.issues.forEach(id=>{const {label,price}=getIssueLine(id); lines.push({label,price}); total+=price;}); return {lines,total}; }
+    function renderEstimate(){
+      $('#estimate-sub').textContent=`Prix indicatif pour ${state.brand} • ${state.model}`;
+      const ul=$('#resume'); ul.innerHTML=''; let {lines,total}=buildEstimateLines();
+      lines.forEach(({label,price})=>{ const li=document.createElement('li'); li.className='resume-item'; li.innerHTML=`<span>${label}</span><strong>${price}€</strong>`; ul.appendChild(li); });
+      $('#total').textContent= total + '€';
+    }
+
+    // ================== Utils ==================
+    async function fetchImageAsDataURL(url){
+      try{
+        const res = await fetch(url, {mode:'cors'});
+        const blob = await res.blob();
+        return await new Promise((resolve)=>{
+          const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.readAsDataURL(blob);
+        });
+      }catch(e){ return null; }
+    }
+
+    function newQuoteNumber(){
+      const d=new Date();
+      return `DEV-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`;
+    }
+
+    function buildWhatsAppMessage(){
+      const {lines,total}=buildEstimateLines();
+      const probs = lines.length ? lines.map(l=>`• ${l.label} — ${l.price}€`).join('\n') : '• (aucun élément sélectionné)';
+      const tier = state.issues.includes('screen') && isIphoneXPlus()
+        ? `\nGamme écran : ${state.screenTier==='compatible'?'Compatible (LCD)':state.screenTier==='premium'?'Premium (OLED)':'Original Apple'}`
+        : '';
+      return `Bonjour 👋
+Je souhaite des infos pour une réparation.
+
+Appareil : ${state.brand || '-'} ${state.model || ''}${tier}
+
+Problèmes sélectionnés :
+${probs}
+
+Total indicatif : ${total}€
+Merci !`;
+    }
+
+    // ============== Devis PDF (avec logo + SIRET/TVA) ==============
+    async function createQuotePDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const margin = 40; let y = margin;
+
+      const { lines, total } = buildEstimateLines();
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("fr-FR");
+      const timeStr = now.toLocaleTimeString("fr-FR");
+      const quoteNo = newQuoteNumber();
+
+      // Logo
+      const logoDataURL = await fetchImageAsDataURL(LOGO_URL);
+      if(logoDataURL){
+        try{ doc.addImage(logoDataURL, 'PNG', margin, y, 140, 40); }catch(e){}
+      }
+
+      // En-tête droite
+      doc.setFont("helvetica","bold"); doc.setFontSize(22);
+      doc.text("DEVIS", 555, y+10, {align:"right"});
+      doc.setFont("helvetica","normal"); doc.setFontSize(11);
+      doc.text(`N° : ${quoteNo}`, 555, y+30, {align:"right"});
+      doc.text(`Date : ${dateStr} ${timeStr}`, 555, y+46, {align:"right"});
+
+      // Société
+      y += 60;
+      doc.setFont("helvetica","bold"); doc.setFontSize(13);
+      doc.text(COMPANY.name, margin, y); y+=16;
+      doc.setFont("helvetica","normal"); doc.setFontSize(11);
+      doc.text(COMPANY.address, margin, y); y+=14;
+      doc.text(`Tél : ${COMPANY.phone}`, margin, y); y+=14;
+      doc.text(`Mail : ${COMPANY.email}`, margin, y); y+=14;
+      doc.text(COMPANY.website, margin, y); y+=14;
+      doc.text(COMPANY.siret, margin, y); y+=14;
+      doc.text(COMPANY.tva,   margin, y); y+=22;
+
+      // Client (optionnel)
+      doc.setFont("helvetica","bold"); doc.setFontSize(13);
+      doc.text("Client", margin, y); y+=16;
+      doc.setFont("helvetica","normal"); doc.setFontSize(12);
+      doc.text("(à compléter en boutique / par le client)", margin, y); y+=24;
+
+      // Appareil
+      doc.setFont("helvetica","bold"); doc.setFontSize(13);
+      doc.text("Appareil", margin, y); y += 16;
+      doc.setFont("helvetica","normal"); doc.setFontSize(12);
+      const tierLine = (state.issues.includes('screen') && isIphoneXPlus())
+        ? ` • Gamme écran : ${state.screenTier==='compatible'?'Compatible (LCD)':state.screenTier==='premium'?'Premium (OLED)':'Original Apple'}`
+        : "";
+      doc.text(`${state.brand || '-'} ${state.model || ''}${tierLine}`, margin, y);
+      y += 24;
+
+      // Tableau
+      doc.setFont("helvetica","bold"); doc.setFontSize(13);
+      doc.text("Désignation", margin, y);
+      doc.text("Montant TTC", 555, y, {align:"right"});
+      y+=10; doc.setDrawColor(200); doc.line(margin, y, 555, y); y+=14;
+
+      doc.setFont("helvetica","normal"); doc.setFontSize(12);
+      if(!lines.length){ doc.text("Aucun élément sélectionné", margin, y); y+=18; }
+      else{
+        lines.forEach(({label,price})=>{
+          const split = doc.splitTextToSize(label, 400);
+          doc.text(split, margin, y);
+          doc.text(`${price} €`, 555, y, { align:"right" });
+          const h = 14 * (Array.isArray(split) ? split.length : 1);
+          y += h + 6; if(y > 760){ doc.addPage(); y = margin; }
+        });
+      }
+
+      // Total
+      y += 8; doc.setDrawColor(200); doc.line(margin, y, 555, y); y += 22;
+      doc.setFont("helvetica","bold"); doc.setFontSize(14);
+      doc.text("Total TTC", margin, y);
+      doc.text(`${total} €`, 555, y, { align: "right" }); y += 26;
+
+      // Mentions
+      doc.setFont("helvetica","normal"); doc.setFontSize(10);
+      const note = "Devis TTC à titre indicatif. Prix susceptibles de varier selon diagnostic final, disponibilité des pièces et état général de l’appareil. Ce devis peut être transmis à votre assurance.";
+      doc.text(doc.splitTextToSize(note, 515), margin, y);
+
+      const safeModel = (state.model || "Appareil").replace(/[^a-z0-9\- ]/ig,'').replace(/\s+/g,'-');
+      const filename = `${quoteNo}-Pamko-${safeModel}.pdf`;
+      doc.save(filename);
+
+      return { quoteNo, dateStr, timeStr, total, lines };
+    }
+
+    // ============== Logs Discord ==============
+    function logToDiscord(payloadText){
+      try{
+        const body = new URLSearchParams({ content: payloadText }).toString();
+        fetch(DISCORD_WEBHOOK, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body
+        });
+      }catch(e){ /* silencieux */ }
+    }
+
+    function buildDiscordMessage(meta){
+      const {lines,total} = buildEstimateLines();
+      const probs = lines.length ? lines.map(l=>`• ${l.label} — ${l.price}€`).join('\n') : '• (aucun élément sélectionné)';
+      const tier = state.issues.includes('screen') && isIphoneXPlus()
+        ? `\nGamme écran : ${state.screenTier==='compatible'?'Compatible (LCD)':state.screenTier==='premium'?'Premium (OLED)':'Original Apple'}`
+        : '';
+      const head = meta ? `\nDevis: ${meta.quoteNo} — ${meta.dateStr} ${meta.timeStr}` : '';
+      return `🧾 **Pamko – Nouveau devis**
+Appareil : ${state.brand || '-'} ${state.model || ''}${tier}
+${head}
+
+Détails:
+${probs}
+
+Total TTC: ${total}€`;
+    }
+
+    // ============== CTA / Events ==============
+    $('#brand').onchange=(e)=>{ state.brand=e.target.value; state.model=''; state.issues=[]; state.screenTier='premium';
+      $('#model-search').value=''; $('#brand-model').textContent=''; $('#model-preview').style.display='none';
+      renderModels(''); renderIssues(); $('#btn1').disabled=true; $('#btn2').disabled=true; toggleScreenTiers(); };
+
+    (()=>{ const input=$('#model-search'); if(input){ input.addEventListener('input',e=>renderModels(e.target.value)); input.addEventListener('change',e=>renderModels(e.target.value)); }})();
+
+    $('#btn1').onclick=()=>show(2);
+    $('#back2').onclick=()=>show(1);
+    $('#btn2').onclick=()=>{ renderEstimate(); show(3); };
+    $('#editIssues').onclick=()=>show(2);
+    $('#back3').onclick=()=>show(2);
+    $('#restart').onclick=()=>{ state={brand:'',model:'',issues:[],screenTier:'premium'};
+      renderBrands(); $('#model-search').value=''; renderModels(); renderIssues();
+      $('#brand-model').textContent=''; $('#model-preview').style.display='none';
+      $('#btn1').disabled=true; $('#btn2').disabled=true; toggleScreenTiers(); show(1); };
+
+    // RDV
+    document.getElementById('cta-book')?.addEventListener('click', ()=>{ window.location.href='/prendre-rdv'; });
+
+    // Devis (PDF + log Discord)
+    document.getElementById('cta-quote')?.addEventListener('click', async ()=>{
+      const meta = await createQuotePDF();
+      const message = buildDiscordMessage(meta);
+      logToDiscord(message);
+    });
+
+    // WhatsApp (récap estimation)
+    document.getElementById('cta-whatsapp')?.addEventListener('click', ()=>{
+      const text = encodeURIComponent(buildWhatsAppMessage());
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, '_blank');
+    });
+
+    // Init
+    renderBrands(); renderModels(); renderIssues(); toggleScreenTiers(); show(1);
+  </script>
+</body>
+</html>
